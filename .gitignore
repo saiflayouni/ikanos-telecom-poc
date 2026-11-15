@@ -1,0 +1,28 @@
+# Secrets (use secrets.example.yaml as the template)
+secrets.yaml
+
+# Downloaded lint files (fetched by scripts\get-lint-files.cmd, Apache-2.0, owned by Naftiko)
+lint/
+
+# Tools and binaries
+bin/
+*.exe
+*.jar
+*.zip
+*.dll
+jre/
+
+# Logs and runtime output
+*.log
+logs/
+
+# Dependencies and caches
+node_modules/
+__pycache__/
+*.pyc
+
+# Editor / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

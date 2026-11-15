@@ -1,0 +1,169 @@
+ikanos: "1.0.0-beta8"
+
+info:
+  display: Telecom Subscriber Profile
+  description: Fuses a legacy XML subscriber API and a JSON billing API into one MCP tool.
+
+binds:
+- namespace: "legacy-env"
+  description: "Legacy subscriber API credentials."
+  location: "file:///./secrets.yaml"
+  keys:
+    LEGACY_API_KEY: "legacy-api-key"
+- namespace: "billing-env"
+  description: "Billing API credentials."
+  location: "file:///./secrets.yaml"
+  keys:
+    BILLING_API_TOKEN: "billing-api-token"
+- namespace: "mcp-env"
+  description: "Token that MCP clients must send to this capability."
+  location: "file:///./secrets.yaml"
+  keys:
+    MCP_SERVER_TOKEN: "mcp-server-token"
+
+capability:
+  consumes:
+  # Source 1: legacy XML API
+  - namespace: legacy
+    type: http
+    description: "Legacy subscriber system (returns XML)."
+    baseUri: "http://localhost:8081"
+    authentication:
+      type: apikey
+      key: X-Api-Key
+      placement: header
+      value: "{{LEGACY_API_KEY}}"
+    resources:
+      subscriber:
+        path: "/subscribers/{{subscriber_id}}"
+        operations:
+          get-subscriber:
+            method: GET
+            outputRawFormat: xml
+            inputParameters:
+              subscriber_id:
+                in: path
+
+  # Source 2: REST JSON billing API
+  - namespace: billing
+    type: http
+    description: "Billing REST API (returns JSON)."
+    baseUri: "http://localhost:8082"
+    authentication:
+      type: bearer
+      token: "{{BILLING_API_TOKEN}}"
+    resources:
+      billing:
+        path: "/billing"
+        operations:
+          list-billing:
+            method: GET
+
+  # Why this aggregate exists: in beta8, an XML response is converted to JSON when an
+  # operation is used as a single `call:` with mapped outputParameters, but NOT when the
+  # XML operation is called directly from `steps:` (its output is silently dropped).
+  # The schema documents that a step `call` may reference an aggregate flow, so the
+  # XML call is wrapped in this flow and the tool's steps call the flow instead.
+  aggregates:
+  - display: "Legacy Subscriber Adapter"
+    namespace: legacy-adapter
+    flows:
+      get-subscriber:
+        description: "Read one subscriber from the legacy XML API and return it as JSON"
+        semantics:
+          safe: true
+          idempotent: true
+        inputParameters:
+          subscriberId:
+            type: string
+            required: true
+            description: "Subscriber id, e.g. SUB-1001"
+        call: legacy.get-subscriber
+        with:
+          subscriber_id: "{{subscriberId}}"
+        outputParameters:
+        - type: object
+          properties:
+            id:
+              type: string
+              mapping: "$.id"
+            name:
+              type: string
+              mapping: "$.name"
+            plan:
+              type: string
+              mapping: "$.plan"
+            status:
+              type: string
+              mapping: "$.status"
+
+  exposes:
+  - type: mcp
+    address: "localhost"
+    port: 3001
+    namespace: telecom-tools
+    authentication:
+      type: bearer
+      token: "{{MCP_SERVER_TOKEN}}"
+    description: "Telecom MCP tools"
+    tools:
+      get-subscriber-profile:
+        description: "Get a subscriber's profile (legacy XML system) joined with their billing data (JSON billing system)"
+        inputParameters:
+          subscriberId:
+            type: string
+            required: true
+            description: "Subscriber id, e.g. SUB-1001"
+        steps:
+          get-subscriber:
+            type: call
+            call: legacy-adapter.get-subscriber
+            with:
+              subscriberId: "{{subscriberId}}"
+          list-billing:
+            type: call
+            call: billing.list-billing
+          resolve-billing:
+            type: lookup
+            index: list-billing
+            match: subscriberId
+            lookupValue: "$.get-subscriber.id"
+            outputParameters:
+            - "balance"
+            - "lastInvoice"
+        mappings:
+        - target: id
+          value: "$.get-subscriber.id"
+        - target: name
+          value: "$.get-subscriber.name"
+        - target: plan
+          value: "$.get-subscriber.plan"
+        - target: status
+          value: "$.get-subscriber.status"
+        - target: billing
+          value: "$.resolve-billing"
+        outputParameters:
+          id:
+            type: string
+          name:
+            type: string
+          plan:
+            type: string
+          status:
+            type: string
+          billing:
+            type: object
+            properties:
+              balance:
+                type: number
+              lastInvoice:
+                type: object
+                properties:
+                  invoiceId:
+                    type: string
+                  amount:
+                    type: number
+                  currency:
+                    type: string
+                  date:
+                    type: string
