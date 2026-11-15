@@ -1,6 +1,9 @@
 # Secrets (use secrets.example.yaml as the template)
 secrets.yaml
 
+# Local MCP client config (contains the MCP server token)
+.mcp.json
+
 # Downloaded lint files (fetched by scripts\get-lint-files.cmd, Apache-2.0, owned by Naftiko)
 lint/
 

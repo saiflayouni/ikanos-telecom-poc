@@ -215,6 +215,28 @@ Expected output:
 | Same call without the `Mcp-Name` header | HTTP 400, `Missing mandatory header: Mcp-Name` |
 | `Authorization: Bearer wrong` | HTTP 401, `Unauthorized` |
 
+## Demo
+
+Claude Code connected to the MCP tool (through a local `.mcp.json`, which isn't committed), asked three questions in order. Each answer comes from one `get-subscriber-profile` call.
+
+**1. "Give me the full profile of subscriber SUB-1001 and tell me if their billing situation is a risk."**
+
+> Alice Example, Fiber 1G, active. Balance €0, last invoice INV-88001 (€49.99, 2026-10-31). **Not a risk:** nothing is owed and billing is current.
+
+**2. "Now check SUB-1002 and tell me if their billing situation is a risk."**
+
+> Bob Example, Mobile 5G Unlimited, **suspended**. Balance **€120.50**, last invoice INV-88002 (€35.00, 2026-10-31). **A risk:** the balance is about 3.4 times the monthly invoice, which suggests roughly three to four unpaid bills, and the account is already suspended.
+
+The "three to four unpaid bills" figure is Claude's **estimate from the amounts**, not a fact from the data. The billing API only returns the current balance and the last invoice, with no payment history or due dates, and Claude said so in its answer.
+
+**3. "Now check SUB-9999."**
+
+> SUB-9999 doesn't exist, so there's no profile or billing data to assess.
+
+The tool returned only a generic error with a reference code (`Error during consumed call (reference: …)`). Claude worked out that the subscriber doesn't exist by reading the mock data in this repo, not from the error itself.
+
+**Open question for the Ikanos maintainers:** from the error alone, an agent can't tell "subscriber not found" apart from a backend outage. Can a capability return a clearer message for a 404 from a consumed API (for example `Subscriber SUB-9999 not found`) using only YAML, or does that need a change in Ikanos?
+
 ## Known issues found in beta8 (with workarounds)
 
 **1. The Windows native `.exe` crashes on `serve` when the capability uses `binds`.**
@@ -231,7 +253,8 @@ With `outputRawFormat: xml`, the XML is converted to JSON when the operation is 
 
 ## Next steps
 
-- Put an AI agent in front of the MCP tool. Point any MCP client that supports the `2026-07-28` HTTP transport at `http://localhost:3001/mcp`, with the bearer token. Then ask questions like "Is subscriber SUB-1002 suspended because of an unpaid balance?"
+- Return a clear "subscriber not found" message for unknown IDs (see the open question in [Demo](#demo)).
+- Add payment history to the billing source, so risk answers rest on data rather than estimates from amounts.
 - Replace the mocks with real staging endpoints by changing only the `baseUri` values and the secrets.
 - Add more tools on the same sources (for example, list subscribers with an overdue balance).
 
