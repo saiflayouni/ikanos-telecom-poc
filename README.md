@@ -240,7 +240,7 @@ The tool returned only a generic error with a reference code (`Error during cons
 ## Known issues found in beta8 (with workarounds)
 
 **1. The Windows native `.exe` crashes on `serve` when the capability uses `binds`.**
-`ikanos-cli-windows-amd64.exe serve` fails with `Cannot construct instance of io.ikanos.spec.util.InlineBindingSpec … this appears to be a native image`. The official Playground Step 5 file fails the same way. Tracked in [naftiko/ikanos#890](https://github.com/naftiko/ikanos/issues/890), which is open at the time of writing.
+`ikanos-cli-windows-amd64.exe serve` fails with `Cannot construct instance of io.ikanos.spec.util.InlineBindingSpec … this appears to be a native image`. The official Playground Step 5 file fails the same way. Tracked in [naftiko/ikanos#890](https://github.com/naftiko/ikanos/issues/890), which is open at the time of writing; its author expects it to be resolved when [#914](https://github.com/naftiko/ikanos/issues/914) (dropping the native images) lands.
 *Workaround:* use the `ikanos-cli-windows-amd64.zip` asset from the same release (JAR + bundled runtime), as in [Install](#install).
 
 **2. An XML operation called directly from `steps:` silently drops its output.**

@@ -3,7 +3,16 @@ rem Calls the MCP server with curl: tools/list, then get-subscriber-profile for 
 rem The bearer token is read from secrets.yaml (key: mcp-server-token).
 setlocal
 cd /d "%~dp0.."
+if not exist secrets.yaml (
+  echo secrets.yaml not found. Run: copy secrets.example.yaml secrets.yaml
+  exit /b 1
+)
+set TOKEN=
 for /f "tokens=1,* delims=:" %%a in ('findstr /b "mcp-server-token" secrets.yaml') do set TOKEN=%%b
+if not defined TOKEN (
+  echo mcp-server-token not found in secrets.yaml
+  exit /b 1
+)
 set TOKEN=%TOKEN: =%
 set TOKEN=%TOKEN:"=%
 set URL=http://localhost:3001/mcp

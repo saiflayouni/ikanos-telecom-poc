@@ -11,6 +11,7 @@ Run:  python mocks\\mock_server.py
 """
 import json
 import os
+import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from xml.sax.saxutils import escape
@@ -20,7 +21,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 def load_secrets():
     secrets = {}
-    with open(os.path.join(HERE, "..", "secrets.yaml"), encoding="utf-8") as f:
+    path = os.path.join(HERE, "..", "secrets.yaml")
+    if not os.path.exists(path):
+        sys.exit("secrets.yaml not found. Run: copy secrets.example.yaml secrets.yaml")
+    with open(path, encoding="utf-8") as f:
         for line in f:
             line = line.strip()
             if line and not line.startswith("#") and ":" in line:
@@ -30,6 +34,9 @@ def load_secrets():
 
 
 SECRETS = load_secrets()
+_missing = [k for k in ("legacy-api-key", "billing-api-token") if not SECRETS.get(k)]
+if _missing:
+    sys.exit(f"Missing in secrets.yaml: {', '.join(_missing)}")
 LEGACY_KEY = SECRETS["legacy-api-key"]
 BILLING_TOKEN = SECRETS["billing-api-token"]
 
