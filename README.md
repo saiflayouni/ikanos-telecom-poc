@@ -1,5 +1,7 @@
 # ikanos-telecom-poc
 
+[![M8ven Score](https://m8ven.ai/badge/mcp/saiflayouni-ikanos-telecom-poc-xog8ct?v=0b8eff50e72ef473692a6e16c2378edb&variant=verified)](https://m8ven.ai/mcp/saiflayouni-ikanos-telecom-poc-xog8ct?s=readme)
+
 A legacy **XML** subscriber API and a **REST JSON** billing API, fused into **one MCP tool** with [Ikanos](https://github.com/naftiko/ikanos) `1.0.0-beta8`, with no glue code.
 
 ## The scenario (fictional telecom)
@@ -161,7 +163,9 @@ scripts\serve.cmd
 MCP Server started on localhost:3001 (namespace: telecom-tools)
 ```
 
-## Test
+## Tests
+
+`scripts\test.cmd` runs the calls below against the running capability: the tool list, the fused tool for SUB-1001 and SUB-1002, the unknown SUB-9999 (an error is expected), and the missing-header and wrong-token checks. Start the mocks and `scripts\serve.cmd` first.
 
 **Window 3:** `scripts\test.cmd` runs every call below and reads the token from `secrets.yaml` for you. To run them by hand, use these one-line cmd commands, replacing `change-me-mcp-token` with your `mcp-server-token`.
 
